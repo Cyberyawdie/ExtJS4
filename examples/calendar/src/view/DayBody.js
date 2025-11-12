@@ -248,7 +248,8 @@ Ext.define('Ext.calendar.view.DayBody', {
     getTemplateEventData: function(evt) {
         var selector = this.getEventSelectorCls(evt[Ext.calendar.data.EventMappings.EventId.name]),
             data = {},
-            M = Ext.calendar.data.EventMappings;
+            M = Ext.calendar.data.EventMappings,
+            TZ = Ext.calendar.util.Timezone;
 
         this.getTemplateEventBox(evt);
 
@@ -258,7 +259,8 @@ Ext.define('Ext.calendar.view.DayBody', {
         data._isRecurring = evt.Recurrence && evt.Recurrence != '';
         data._isReminder = evt[M.Reminder.name] && evt[M.Reminder.name] != '';
         var title = evt[M.Title.name];
-        data.Title = (evt[M.IsAllDay.name] ? '': Ext.Date.format(evt[M.StartDate.name], 'g:ia ')) + (!title || title.length == 0 ? '(No title)': title);
+        var displayStart = TZ.toDisplayTimezone(evt[M.StartDate.name]);
+        data.Title = (evt[M.IsAllDay.name] ? '': Ext.Date.format(displayStart, 'g:ia ')) + (!title || title.length == 0 ? '(No title)': title);
 
         return Ext.applyIf(data, evt);
     },
@@ -266,8 +268,10 @@ Ext.define('Ext.calendar.view.DayBody', {
     // private
     getTemplateEventBox: function(evt) {
         var heightFactor = 0.7,
-            start = evt[Ext.calendar.data.EventMappings.StartDate.name],
-            end = evt[Ext.calendar.data.EventMappings.EndDate.name],
+            M = Ext.calendar.data.EventMappings,
+            TZ = Ext.calendar.util.Timezone,
+            start = TZ.toDisplayTimezone(evt[M.StartDate.name]),
+            end = TZ.toDisplayTimezone(evt[M.EndDate.name]),
             startMins = start.getHours() * 60 + start.getMinutes(),
             endMins = end.getHours() * 60 + end.getMinutes(),
             diffMins = endMins - startMins;

@@ -107,17 +107,20 @@ Ext.define('Ext.calendar.template.BoxLayout', {
     },
     
     getTodayText : function(){
-        var dt = Ext.Date.format(new Date(), 'l, F j, Y'),
+        var now = new Date(),
+            TZ = Ext.calendar.util.Timezone,
+            displayDate = TZ.toDisplayTimezone(now),
+            dt = Ext.Date.format(displayDate, 'l, F j, Y'),
             todayText = this.showTodayText !== false ? this.todayText : '',
             timeText = this.showTime !== false ? ' <span id="'+this.id+'-clock" class="ext-cal-dtitle-time">' + 
-                    Ext.Date.format(new Date(), 'g:i a') + '</span>' : '',
+                    Ext.Date.format(displayDate, 'g:i a') + '</span>' : '',
             separator = todayText.length > 0 || timeText.length > 0 ? ' &mdash; ' : '';
         
         if(this.dayCount == 1){
             return dt + separator + todayText + timeText;
         }
         fmt = this.weekCount == 1 ? 'D j' : 'j';
-        return todayText.length > 0 ? todayText + timeText : Ext.Date.format(new Date(), fmt) + timeText;
+        return todayText.length > 0 ? todayText + timeText : Ext.Date.format(displayDate, fmt) + timeText;
     }
 }, 
 function() {
