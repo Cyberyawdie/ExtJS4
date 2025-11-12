@@ -16,12 +16,14 @@ Ext.define('Ext.calendar.App', {
         'Ext.layout.container.Border',
         'Ext.picker.Date',
         'Ext.calendar.util.Date',
+        'Ext.calendar.util.Timezone',
         'Ext.calendar.CalendarPanel',
         'Ext.calendar.data.MemoryCalendarStore',
         'Ext.calendar.data.MemoryEventStore',
         'Ext.calendar.data.Events',
         'Ext.calendar.data.Calendars',
-        'Ext.calendar.form.EventWindow'
+        'Ext.calendar.form.EventWindow',
+        'Ext.calendar.form.field.TimezoneCombo'
     ],
     
     constructor : function() {
@@ -50,9 +52,33 @@ Ext.define('Ext.calendar.App', {
             items: [{
                 id: 'app-header',
                 region: 'north',
-                height: 35,
+                height: 65,
                 border: false,
-                contentEl: 'app-header-content'
+                layout: 'vbox',
+                items: [{
+                    xtype: 'container',
+                    height: 35,
+                    contentEl: 'app-header-content'
+                }, {
+                    xtype: 'toolbar',
+                    dock: 'top',
+                    items: [
+                        '->',
+                        {
+                            xtype: 'timezonecombo',
+                            id: 'app-timezone-combo',
+                            fieldLabel: 'Timezone',
+                            labelWidth: 60,
+                            width: 280,
+                            listeners: {
+                                'select': {
+                                    fn: this.onTimezoneChange,
+                                    scope: this
+                                }
+                            }
+                        }
+                    ]
+                }]
             },{
                 id: 'app-center',
                 title: '...', // will be updated to the current view's date range
@@ -254,21 +280,24 @@ Ext.define('Ext.calendar.App', {
     // updates that outer title based on the currently-selected view range anytime the view changes.
     updateTitle: function(startDt, endDt){
         var p = Ext.getCmp('app-center'),
-            fmt = Ext.Date.format;
+            TZ = Ext.calendar.util.Timezone,
+            fmt = Ext.Date.format,
+            displayStart = TZ.toDisplayTimezone(startDt),
+            displayEnd = TZ.toDisplayTimezone(endDt);
         
-        if(Ext.Date.clearTime(startDt).getTime() == Ext.Date.clearTime(endDt).getTime()){
-            p.setTitle(fmt(startDt, 'F j, Y'));
+        if(Ext.Date.clearTime(displayStart).getTime() == Ext.Date.clearTime(displayEnd).getTime()){
+            p.setTitle(fmt(displayStart, 'F j, Y'));
         }
-        else if(startDt.getFullYear() == endDt.getFullYear()){
-            if(startDt.getMonth() == endDt.getMonth()){
-                p.setTitle(fmt(startDt, 'F j') + ' - ' + fmt(endDt, 'j, Y'));
+        else if(displayStart.getFullYear() == displayEnd.getFullYear()){
+            if(displayStart.getMonth() == displayEnd.getMonth()){
+                p.setTitle(fmt(displayStart, 'F j') + ' - ' + fmt(displayEnd, 'j, Y'));
             }
             else{
-                p.setTitle(fmt(startDt, 'F j') + ' - ' + fmt(endDt, 'F j, Y'));
+                p.setTitle(fmt(displayStart, 'F j') + ' - ' + fmt(displayEnd, 'F j, Y'));
             }
         }
         else{
-            p.setTitle(fmt(startDt, 'F j, Y') + ' - ' + fmt(endDt, 'F j, Y'));
+            p.setTitle(fmt(displayStart, 'F j, Y') + ' - ' + fmt(displayEnd, 'F j, Y'));
         }
     },
     
@@ -280,6 +309,22 @@ Ext.define('Ext.calendar.App', {
     },
     clearMsg: function(){
         Ext.fly('app-msg').update('').addCls('x-hidden');
+    },
+    
+    // Handles timezone selection changes
+    onTimezoneChange: function(combo, records) {
+        if (records && records.length > 0) {
+            var offset = records[0].get('offset');
+            Ext.calendar.util.Timezone.setTimezoneOffset(offset);
+            
+            // Refresh the calendar view to show dates in the new timezone
+            var calendarPanel = Ext.getCmp('app-calendar');
+            if (calendarPanel) {
+                calendarPanel.getActiveView().refresh();
+            }
+            
+            this.showMsg('Timezone changed to ' + records[0].get('name'));
+        }
     },
     
     // OSX Lion introduced dynamic scrollbars that do not take up space in the

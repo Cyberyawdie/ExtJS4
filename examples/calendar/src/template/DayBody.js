@@ -62,7 +62,8 @@ Ext.define('Ext.calendar.template.DayBody', {
         var i = 0,
             days = [],
             dt = Ext.Date.clone(o.viewStart),
-            times = [];
+            times = [],
+            TZ = Ext.calendar.util.Timezone;
             
         for(; i<this.dayCount; i++){
             days[i] = Ext.calendar.util.Date.add(dt, {days: i});
@@ -72,7 +73,8 @@ Ext.define('Ext.calendar.template.DayBody', {
         dt = Ext.Date.clearTime(new Date('5/26/1972'));
         
         for(i=0; i<24; i++){
-            times.push(Ext.Date.format(dt, 'ga'));
+            var displayTime = TZ.toDisplayTimezone(dt);
+            times.push(Ext.Date.format(displayTime, 'ga'));
             dt = Ext.calendar.util.Date.add(dt, {hours: 1});
         }
         
